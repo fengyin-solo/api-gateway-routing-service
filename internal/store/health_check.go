@@ -21,7 +21,9 @@ func (s *MemoryStore) GetHealthCheck(id string) (*model.HealthCheck, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return h, nil
+	// 返回独立快照，避免调用方改动存储中的对象。
+	cp := *h
+	return &cp, nil
 }
 
 func (s *MemoryStore) GetHealthCheckByUpstream(upstreamID string) (*model.HealthCheck, error) {
@@ -29,7 +31,9 @@ func (s *MemoryStore) GetHealthCheckByUpstream(upstreamID string) (*model.Health
 	defer s.mu.RUnlock()
 	for _, h := range s.healthCheck {
 		if h.UpstreamID == upstreamID {
-			return h, nil
+			// 返回独立快照，避免调用方改动存储中的对象。
+			cp := *h
+			return &cp, nil
 		}
 	}
 	return nil, ErrNotFound
@@ -40,7 +44,9 @@ func (s *MemoryStore) ListHealthChecks() []*model.HealthCheck {
 	defer s.mu.RUnlock()
 	list := make([]*model.HealthCheck, 0, len(s.healthCheck))
 	for _, h := range s.healthCheck {
-		list = append(list, h)
+		// 列表同样返回快照，切断与存储的引用共享。
+		cp := *h
+		list = append(list, &cp)
 	}
 	return list
 }

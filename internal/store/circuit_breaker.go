@@ -21,7 +21,9 @@ func (s *MemoryStore) GetCircuitBreaker(id string) (*model.CircuitBreaker, error
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return c, nil
+	// 返回独立快照，避免调用方改动存储中的对象。
+	cp := *c
+	return &cp, nil
 }
 
 func (s *MemoryStore) GetCircuitBreakerByUpstream(upstreamID string) (*model.CircuitBreaker, error) {
@@ -29,7 +31,9 @@ func (s *MemoryStore) GetCircuitBreakerByUpstream(upstreamID string) (*model.Cir
 	defer s.mu.RUnlock()
 	for _, c := range s.circuitBreakers {
 		if c.UpstreamID == upstreamID {
-			return c, nil
+			// 返回独立快照，避免调用方改动存储中的对象。
+			cp := *c
+			return &cp, nil
 		}
 	}
 	return nil, ErrNotFound
@@ -40,7 +44,9 @@ func (s *MemoryStore) ListCircuitBreakers() []*model.CircuitBreaker {
 	defer s.mu.RUnlock()
 	list := make([]*model.CircuitBreaker, 0, len(s.circuitBreakers))
 	for _, c := range s.circuitBreakers {
-		list = append(list, c)
+		// 列表同样返回快照，切断与存储的引用共享。
+		cp := *c
+		list = append(list, &cp)
 	}
 	return list
 }

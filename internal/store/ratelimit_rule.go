@@ -21,7 +21,9 @@ func (s *MemoryStore) GetRateLimitRule(id string) (*model.RateLimitRule, error) 
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return r, nil
+	// 返回独立快照，避免调用方改动存储中的对象。
+	cp := *r
+	return &cp, nil
 }
 
 func (s *MemoryStore) ListRateLimitRules() []*model.RateLimitRule {
@@ -29,7 +31,9 @@ func (s *MemoryStore) ListRateLimitRules() []*model.RateLimitRule {
 	defer s.mu.RUnlock()
 	list := make([]*model.RateLimitRule, 0, len(s.rateLimits))
 	for _, r := range s.rateLimits {
-		list = append(list, r)
+		// 列表同样返回快照，切断与存储的引用共享。
+		cp := *r
+		list = append(list, &cp)
 	}
 	return list
 }

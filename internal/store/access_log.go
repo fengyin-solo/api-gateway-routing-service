@@ -16,7 +16,9 @@ func (s *MemoryStore) GetAccessLog(id string) (*model.AccessLog, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return l, nil
+	// 返回独立快照，避免调用方改动存储中的对象。
+	cp := *l
+	return &cp, nil
 }
 
 func (s *MemoryStore) ListAccessLogs() []*model.AccessLog {
@@ -24,7 +26,9 @@ func (s *MemoryStore) ListAccessLogs() []*model.AccessLog {
 	defer s.mu.RUnlock()
 	list := make([]*model.AccessLog, 0, len(s.accessLogs))
 	for _, l := range s.accessLogs {
-		list = append(list, l)
+		// 列表同样返回快照，切断与存储的引用共享。
+		cp := *l
+		list = append(list, &cp)
 	}
 	return list
 }
