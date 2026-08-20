@@ -21,7 +21,9 @@ func (s *MemoryStore) GetCredential(id string) (*model.Credential, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return c, nil
+	// 返回副本，隔离存储状态，避免调用方修改回写影响后续读取。
+	cp := *c
+	return &cp, nil
 }
 
 func (s *MemoryStore) GetCredentialByAPIKey(apiKey string) (*model.Credential, error) {
@@ -29,7 +31,8 @@ func (s *MemoryStore) GetCredentialByAPIKey(apiKey string) (*model.Credential, e
 	defer s.mu.RUnlock()
 	for _, c := range s.credentials {
 		if c.APIKey == apiKey {
-			return c, nil
+			cp := *c
+			return &cp, nil
 		}
 	}
 	return nil, ErrNotFound
@@ -40,7 +43,8 @@ func (s *MemoryStore) ListCredentials() []*model.Credential {
 	defer s.mu.RUnlock()
 	list := make([]*model.Credential, 0, len(s.credentials))
 	for _, c := range s.credentials {
-		list = append(list, c)
+		cp := *c
+		list = append(list, &cp)
 	}
 	return list
 }

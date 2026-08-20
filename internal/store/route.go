@@ -16,7 +16,9 @@ func (s *MemoryStore) GetRoute(id string) (*model.Route, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return r, nil
+	// 返回副本，隔离存储状态，避免调用方修改回写影响后续读取。
+	cp := *r
+	return &cp, nil
 }
 
 func (s *MemoryStore) ListRoutes() []*model.Route {
@@ -24,7 +26,8 @@ func (s *MemoryStore) ListRoutes() []*model.Route {
 	defer s.mu.RUnlock()
 	list := make([]*model.Route, 0, len(s.routes))
 	for _, r := range s.routes {
-		list = append(list, r)
+		cp := *r
+		list = append(list, &cp)
 	}
 	return list
 }

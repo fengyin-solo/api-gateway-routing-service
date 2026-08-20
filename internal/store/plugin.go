@@ -21,7 +21,9 @@ func (s *MemoryStore) GetPlugin(id string) (*model.Plugin, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return p, nil
+	// 返回副本，隔离存储状态，避免调用方修改回写影响后续读取。
+	cp := *p
+	return &cp, nil
 }
 
 func (s *MemoryStore) ListPlugins() []*model.Plugin {
@@ -29,7 +31,8 @@ func (s *MemoryStore) ListPlugins() []*model.Plugin {
 	defer s.mu.RUnlock()
 	list := make([]*model.Plugin, 0, len(s.plugins))
 	for _, p := range s.plugins {
-		list = append(list, p)
+		cp := *p
+		list = append(list, &cp)
 	}
 	return list
 }
