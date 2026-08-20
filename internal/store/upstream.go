@@ -21,7 +21,9 @@ func (s *MemoryStore) GetUpstream(id string) (*model.Upstream, error) {
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return u, nil
+	// 返回副本，避免调用方本地调整污染存储内的原对象。
+	cp := *u
+	return &cp, nil
 }
 
 func (s *MemoryStore) GetUpstreamByName(name string) (*model.Upstream, error) {
@@ -29,7 +31,8 @@ func (s *MemoryStore) GetUpstreamByName(name string) (*model.Upstream, error) {
 	defer s.mu.RUnlock()
 	for _, u := range s.upstreams {
 		if u.Name == name {
-			return u, nil
+			cp := *u
+			return &cp, nil
 		}
 	}
 	return nil, ErrNotFound
@@ -40,7 +43,8 @@ func (s *MemoryStore) ListUpstreams() []*model.Upstream {
 	defer s.mu.RUnlock()
 	list := make([]*model.Upstream, 0, len(s.upstreams))
 	for _, u := range s.upstreams {
-		list = append(list, u)
+		cp := *u
+		list = append(list, &cp)
 	}
 	return list
 }
