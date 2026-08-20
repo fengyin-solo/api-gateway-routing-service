@@ -2,6 +2,18 @@ package store
 
 import "apigw/internal/model"
 
+// cloneRateLimitRule 返回限流策略的深拷贝。
+// MemoryStore 内部持有限流策略对象，对外必须返回副本，
+// 避免管理页展示加工篡改到的对象被业务转发链路读到。
+// RateLimitRule 全部字段为值类型，浅拷贝即为深拷贝。
+func cloneRateLimitRule(r *model.RateLimitRule) *model.RateLimitRule {
+	if r == nil {
+		return nil
+	}
+	c := *r
+	return &c
+}
+
 func (s *MemoryStore) CreateRateLimitRule(r *model.RateLimitRule) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -10,7 +22,7 @@ func (s *MemoryStore) CreateRateLimitRule(r *model.RateLimitRule) error {
 			return ErrConflict
 		}
 	}
-	s.rateLimits[r.ID] = r
+	s.rateLimits[r.ID] = cloneRateLimitRule(r)
 	return nil
 }
 
@@ -21,7 +33,7 @@ func (s *MemoryStore) GetRateLimitRule(id string) (*model.RateLimitRule, error) 
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return r, nil
+	return cloneRateLimitRule(r), nil
 }
 
 func (s *MemoryStore) ListRateLimitRules() []*model.RateLimitRule {
@@ -29,7 +41,7 @@ func (s *MemoryStore) ListRateLimitRules() []*model.RateLimitRule {
 	defer s.mu.RUnlock()
 	list := make([]*model.RateLimitRule, 0, len(s.rateLimits))
 	for _, r := range s.rateLimits {
-		list = append(list, r)
+		list = append(list, cloneRateLimitRule(r))
 	}
 	return list
 }
@@ -45,7 +57,7 @@ func (s *MemoryStore) UpdateRateLimitRule(r *model.RateLimitRule) error {
 			return ErrConflict
 		}
 	}
-	s.rateLimits[r.ID] = r
+	s.rateLimits[r.ID] = cloneRateLimitRule(r)
 	return nil
 }
 
